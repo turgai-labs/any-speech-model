@@ -23,6 +23,7 @@ let package = Package(
   traits: [
     .trait(name: "AsyncHTTPClient", description: "Sends HTTP requests with AsyncHTTPClient's shared client by default, instead of URLSession."),
     .trait(name: "FluidAudio", description: "On-device neural voices with FluidAudio: Kokoro and Supertonic, on Apple platforms."),
+    .trait(name: "AnySpeechRecognizer", description: "On-device neural recognizers with AnySpeechRecognizer: Parakeet and Qwen3-ASR, on Apple platforms."),
     .default(enabledTraits: []),
   ],
   dependencies: [
@@ -30,6 +31,7 @@ let package = Package(
     .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.24.0"),
     .package(url: "https://github.com/apple/swift-nio.git", from: "2.0.0"),
     .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.5"),
+    .package(url: "https://github.com/mattt/AnySpeechRecognizer.git", from: "0.1.0"),
   ],
   targets: [
     // Audio as samples: PCM, WAV and resampling. Pure, with no dependencies.
@@ -69,6 +71,17 @@ let package = Package(
       ],
       swiftSettings: swiftSettings
     ),
+    // On-device neural recognizers: AnySpeechRecognizer's Parakeet and Qwen3-ASR. Empty without the
+    // AnySpeechRecognizer trait.
+    .target(
+      name: "OnDeviceRecognition",
+      dependencies: [
+        .product(
+          name: "AnySpeechRecognizer", package: "AnySpeechRecognizer",
+          condition: .when(platforms: [.macOS, .iOS], traits: ["AnySpeechRecognizer"]))
+      ],
+      swiftSettings: swiftSettings
+    ),
     // Speech models you can switch, as AnyLanguageModel does for language models.
     .target(
       name: "AnySpeechModel",
@@ -78,6 +91,7 @@ let package = Package(
         "SpeechNetworking",
         "AppleSpeech",
         "FluidSpeech",
+        "OnDeviceRecognition",
         .product(name: "HTTPTypes", package: "swift-http-types"),
         .product(name: "HTTPTypesFoundation", package: "swift-http-types"),
       ],

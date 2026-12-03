@@ -26,6 +26,8 @@ for try await chunk in session.speak(agentReply) {   // text as it streams, spok
 | `OpenAIRealtimeTranscriptionModel` | | | ✓ | OpenAI's realtime transcription, over a WebSocket |
 | `KokoroSpeechSynthesisModel` | ✓ | | | Kokoro-82M on device (en, zh, ja, es, fr), `FluidAudio` trait |
 | `SupertonicSpeechSynthesisModel` | ✓ | | | Supertonic 3 on device (31 languages, incl. de, ru, uk), `FluidAudio` trait |
+| `ParakeetSpeechTranscriptionModel` | | ✓ | ✓ | NVIDIA's Parakeet on device (v3: 25 European languages), `AnySpeechRecognizer` trait |
+| `QwenSpeechTranscriptionModel` | | ✓ | | Qwen3-ASR on device (30 languages, incl. de, ru), `AnySpeechRecognizer` trait |
 
 What a model can do is the typeclasses it conforms to: `SpeechSynthesisModel`, `SpeechTranscriptionModel`, `LiveSpeechTranscriptionModel`. Making a model, or asking its `availability()`, never downloads anything: an on-device model downloads only in its `prepare()` or `installAssets()`.
 
@@ -47,8 +49,9 @@ for try await event in live.transcribe(try Microphone.capture()) {
 |---|---|
 | `AsyncHTTPClient` | Sends requests with AsyncHTTPClient instead of URLSession by default |
 | `FluidAudio` | Kokoro and Supertonic on device, with [FluidAudio](https://github.com/FluidInference/FluidAudio). Apple platforms only. |
+| `AnySpeechRecognizer` | Parakeet and Qwen3-ASR on device, with [AnySpeechRecognizer](https://github.com/mattt/AnySpeechRecognizer). Apple platforms only. |
 
-Without traits the package needs nothing but `swift-http-types`, and builds on Linux, where the Apple and FluidAudio models are left out.
+Without traits the package needs nothing but `swift-http-types`, and builds on Linux, where the Apple, FluidAudio and AnySpeechRecognizer models are left out.
 
 ## Transports
 
@@ -69,6 +72,7 @@ Each folder in `Sources` is a module with its own domain, mapped to the others a
 - `SpeechNetworking` — HTTP and WebSocket transports.
 - `AppleSpeech` — AVSpeechSynthesizer, SpeechAnalyzer, the microphone and the speaker.
 - `FluidSpeech` — FluidAudio's Kokoro and Supertonic, and what each has loaded.
+- `OnDeviceRecognition` — AnySpeechRecognizer's Parakeet and Qwen3-ASR.
 - `AnySpeechModel` — the models, sessions and the public domain.
 
 ## Tests
@@ -76,5 +80,5 @@ Each folder in `Sources` is a module with its own domain, mapped to the others a
 `swift test` runs everything that needs no download. The tests that speak with a real voice and hear it back with Apple's recognizer download models, so they run only when asked:
 
 ```sh
-ANY_SPEECH_INSTALL_ASSETS=1 swift test --traits FluidAudio
+ANY_SPEECH_INSTALL_ASSETS=1 swift test --traits FluidAudio,AnySpeechRecognizer
 ```

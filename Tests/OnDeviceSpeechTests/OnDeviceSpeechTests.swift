@@ -3,27 +3,6 @@
   import Foundation
   import Testing
 
-  /// Whether these may download models (Kokoro ~325 MB, Supertonic ~400 MB, Apple's recognizers):
-  /// only when `ANY_SPEECH_INSTALL_ASSETS=1` asks.
-  enum Downloads {
-    case allowed
-    case refused
-
-    static var fromEnvironment: Downloads {
-      switch ProcessInfo.processInfo.environment["ANY_SPEECH_INSTALL_ASSETS"] {
-      case "1": .allowed
-      default: .refused
-      }
-    }
-
-    static var areAllowed: Bool {
-      switch fromEnvironment {
-      case .allowed: true
-      case .refused: false
-      }
-    }
-  }
-
   /// Speaks with an on-device voice, then hears it with Apple's recognizer: what comes back shows
   /// whether the voice read the numbers.
   @Suite(.serialized, .timeLimit(.minutes(20)), .enabled("Model downloads are allowed", { Downloads.areAllowed }))
