@@ -1,0 +1,116 @@
+// swift-tools-version: 6.4
+import PackageDescription
+
+/// The language as Swift 7 will have it, for every target.
+let swiftSettings: [SwiftSetting] = [
+  .enableUpcomingFeature("ExistentialAny"),
+  .enableUpcomingFeature("ImmutableWeakCaptures"),
+  .enableUpcomingFeature("InferIsolatedConformances"),
+  .enableUpcomingFeature("InternalImportsByDefault"),
+  .enableUpcomingFeature("MemberImportVisibility"),
+  .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+]
+
+let package = Package(
+  name: "any-speech-model",
+  platforms: [
+    .macOS(.v26),
+    .iOS(.v26),
+  ],
+  products: [
+    .library(name: "AnySpeechModel", targets: ["AnySpeechModel"])
+  ],
+  traits: [
+    .trait(name: "AsyncHTTPClient", description: "Sends HTTP requests with AsyncHTTPClient's shared client by default, instead of URLSession."),
+    .trait(name: "FluidAudio", description: "On-device neural voices with FluidAudio: Kokoro and Supertonic, on Apple platforms."),
+    .default(enabledTraits: []),
+  ],
+  dependencies: [
+    .package(url: "https://github.com/apple/swift-http-types.git", from: "1.5.0"),
+    .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.24.0"),
+    .package(url: "https://github.com/apple/swift-nio.git", from: "2.0.0"),
+    .package(url: "https://github.com/FluidInference/FluidAudio.git", from: "0.18.5"),
+  ],
+  targets: [
+    // Audio as samples: PCM, WAV and resampling. Pure, with no dependencies.
+    .target(
+      name: "SpeechAudio",
+      swiftSettings: swiftSettings
+    ),
+    // OpenAI's audio API as it is on the wire: requests, responses and realtime events. Pure.
+    .target(
+      name: "OpenAIAudio",
+      swiftSettings: swiftSettings
+    ),
+    // How requests reach a server: HTTP and WebSocket transports, as values of closures.
+    .target(
+      name: "SpeechNetworking",
+      dependencies: [
+        .product(name: "HTTPTypes", package: "swift-http-types"),
+        .product(name: "HTTPTypesFoundation", package: "swift-http-types"),
+        .product(name: "AsyncHTTPClient", package: "async-http-client", condition: .when(traits: ["AsyncHTTPClient"])),
+        .product(name: "NIOCore", package: "swift-nio", condition: .when(traits: ["AsyncHTTPClient"])),
+        .product(name: "NIOHTTP1", package: "swift-nio", condition: .when(traits: ["AsyncHTTPClient"])),
+      ],
+      swiftSettings: swiftSettings
+    ),
+    // Apple's on-device speech: AVSpeechSynthesizer, SpeechAnalyzer, the microphone and the speaker.
+    // Empty where those frameworks aren't.
+    .target(
+      name: "AppleSpeech",
+      swiftSettings: swiftSettings
+    ),
+    // On-device neural voices: FluidAudio's Kokoro and Supertonic, holding what each has loaded.
+    // Empty without the FluidAudio trait.
+    .target(
+      name: "FluidSpeech",
+      dependencies: [
+        .product(name: "FluidAudio", package: "FluidAudio", condition: .when(platforms: [.macOS, .iOS], traits: ["FluidAudio"]))
+      ],
+      swiftSettings: swiftSettings
+    ),
+    // Speech models you can switch, as AnyLanguageModel does for language models.
+    .target(
+      name: "AnySpeechModel",
+      dependencies: [
+        "SpeechAudio",
+        "OpenAIAudio",
+        "SpeechNetworking",
+        "AppleSpeech",
+        "FluidSpeech",
+        .product(name: "HTTPTypes", package: "swift-http-types"),
+        .product(name: "HTTPTypesFoundation", package: "swift-http-types"),
+      ],
+      swiftSettings: swiftSettings
+    ),
+    .testTarget(
+      name: "SpeechAudioTests",
+      dependencies: ["SpeechAudio"],
+      swiftSettings: swiftSettings
+    ),
+    .testTarget(
+      name: "OpenAIAudioTests",
+      dependencies: ["OpenAIAudio"],
+      swiftSettings: swiftSettings
+    ),
+    .testTarget(
+      name: "AppleSpeechTests",
+      dependencies: ["AppleSpeech"],
+      swiftSettings: swiftSettings
+    ),
+    // Speaks with each on-device voice and checks what Apple's recognizer hears.
+    .testTarget(
+      name: "OnDeviceSpeechTests",
+      dependencies: ["AnySpeechModel"],
+      swiftSettings: swiftSettings
+    ),
+    .testTarget(
+      name: "AnySpeechModelTests",
+      dependencies: [
+        "AnySpeechModel",
+        .product(name: "HTTPTypes", package: "swift-http-types"),
+      ],
+      swiftSettings: swiftSettings
+    ),
+  ]
+)

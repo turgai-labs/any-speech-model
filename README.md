@@ -1,0 +1,80 @@
+# AnySpeechModel
+
+Speech models you can switch, as [AnyLanguageModel](https://github.com/mattt/AnyLanguageModel) does for language models: speak and transcribe with Apple's on-device speech, an on-device neural voice, or any server with OpenAI's audio API — local or in the cloud — by changing one value.
+
+```swift
+import AnySpeechModel
+
+let session = SpeechSynthesisSession(model: SystemSpeechSynthesisModel())
+// or OpenAISpeechSynthesisModel(endpoint: .openAI(apiKey: key), model: "gpt-4o-mini-tts")
+// or OpenAISpeechSynthesisModel(endpoint: .compatible(baseURL: ollama), model: "phonon")
+// or KokoroSpeechSynthesisModel(language: .english)            — with the FluidAudio trait
+
+for try await chunk in session.speak(agentReply) {   // text as it streams, spoken sentence by sentence
+  player.schedule(chunk)
+}
+```
+
+## Models
+
+| Model | Speaks | Transcribes | Live | Where |
+|---|---|---|---|---|
+| `SystemSpeechSynthesisModel` | ✓ | | | Apple, on device |
+| `SystemSpeechTranscriptionModel` | | ✓ | ✓ | Apple, on device: SpeechTranscriber, or DictationTranscriber for languages only it has |
+| `OpenAISpeechSynthesisModel` | ✓ | | | `POST /audio/speech`: OpenAI, OpenRouter, Ollama, Speaches, Kokoro-FastAPI |
+| `OpenAISpeechTranscriptionModel` | | ✓ | | `POST /audio/transcriptions`: OpenAI, OpenRouter, Groq, Together, Ollama, Speaches, vLLM |
+| `OpenAIRealtimeTranscriptionModel` | | | ✓ | OpenAI's realtime transcription, over a WebSocket |
+| `KokoroSpeechSynthesisModel` | ✓ | | | Kokoro-82M on device (en, zh, ja, es, fr), `FluidAudio` trait |
+| `SupertonicSpeechSynthesisModel` | ✓ | | | Supertonic 3 on device (31 languages, incl. de, ru, uk), `FluidAudio` trait |
+
+What a model can do is the typeclasses it conforms to: `SpeechSynthesisModel`, `SpeechTranscriptionModel`, `LiveSpeechTranscriptionModel`. Making a model, or asking its `availability()`, never downloads anything: an on-device model downloads only in its `prepare()` or `installAssets()`.
+
+## Transcribing
+
+```swift
+let transcript = try await SpeechTranscriptionSession(model: OpenAISpeechTranscriptionModel(endpoint: .openAI(apiKey: key)))
+  .transcribe(.file(recording))
+
+let live = LiveTranscriptionSession(model: SystemSpeechTranscriptionModel(locale: Locale(identifier: "de_DE")))
+for try await event in live.transcribe(try Microphone.capture()) {
+  // .partial(turn, text) as words come, .final(turn, text) once a turn is done
+}
+```
+
+## Traits
+
+| Trait | Adds |
+|---|---|
+| `AsyncHTTPClient` | Sends requests with AsyncHTTPClient instead of URLSession by default |
+| `FluidAudio` | Kokoro and Supertonic on device, with [FluidAudio](https://github.com/FluidInference/FluidAudio). Apple platforms only. |
+
+Without traits the package needs nothing but `swift-http-types`, and builds on Linux, where the Apple and FluidAudio models are left out.
+
+## Transports
+
+How requests are sent is a value, not a protocol: give a model an `HTTPTransport` or `WebSocketTransport` to route its requests through your own client, a pool, or a test.
+
+```swift
+let transport = HTTPTransport { request, body in
+  try await myClient.send(request, body)   // → HTTPStreamingResponse
+}
+```
+
+## Layout
+
+Each folder in `Sources` is a module with its own domain, mapped to the others at its edges:
+
+- `SpeechAudio` — PCM, WAV and resampling. Pure.
+- `OpenAIAudio` — OpenAI's audio API on the wire: requests, responses, and the realtime session as a state machine that returns effects. Pure.
+- `SpeechNetworking` — HTTP and WebSocket transports.
+- `AppleSpeech` — AVSpeechSynthesizer, SpeechAnalyzer, the microphone and the speaker.
+- `FluidSpeech` — FluidAudio's Kokoro and Supertonic, and what each has loaded.
+- `AnySpeechModel` — the models, sessions and the public domain.
+
+## Tests
+
+`swift test` runs everything that needs no download. The tests that speak with a real voice and hear it back with Apple's recognizer download models, so they run only when asked:
+
+```sh
+ANY_SPEECH_INSTALL_ASSETS=1 swift test --traits FluidAudio
+```
