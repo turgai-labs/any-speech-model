@@ -5,7 +5,7 @@
   ///
   /// About 325 MB, downloaded by ``prepare()`` the first time and loaded by it each launch.
   /// It reads numbers, dates and money aloud itself.
-  public struct KokoroSpeechSynthesisModel: SpeechSynthesisModel {
+  public struct KokoroSpeechSynthesisModel: SpeechSynthesisModel, PreparableSpeechModel {
     public enum Language: CaseIterable, Sendable {
       case english, mandarin, japanese, spanish, french
     }
@@ -58,7 +58,7 @@
   /// Ukrainian.
   ///
   /// About 400 MB, downloaded by ``prepare()`` the first time and loaded by it each launch.
-  public struct SupertonicSpeechSynthesisModel: SpeechSynthesisModel {
+  public struct SupertonicSpeechSynthesisModel: SpeechSynthesisModel, PreparableSpeechModel {
     public enum Preset: String, CaseIterable, Sendable {
       case f1 = "F1", f2 = "F2", f3 = "F3", f4 = "F4", f5 = "F5"
       case m1 = "M1", m2 = "M2", m3 = "M3", m4 = "M4", m5 = "M5"

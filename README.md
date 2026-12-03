@@ -29,7 +29,7 @@ for try await chunk in session.speak(agentReply) {   // text as it streams, spok
 | `ParakeetSpeechTranscriptionModel` | | ✓ | ✓ | NVIDIA's Parakeet on device (v3: 25 European languages), `AnySpeechRecognizer` trait |
 | `QwenSpeechTranscriptionModel` | | ✓ | | Qwen3-ASR on device (30 languages, incl. de, ru), `AnySpeechRecognizer` trait |
 
-What a model can do is the typeclasses it conforms to: `SpeechSynthesisModel`, `SpeechTranscriptionModel`, `LiveSpeechTranscriptionModel`. Making a model, or asking its `availability()`, never downloads anything: an on-device model downloads only in its `prepare()` or `installAssets()`.
+What a model can do is the typeclasses it conforms to: `SpeechSynthesisModel`, `SpeechTranscriptionModel`, `LiveSpeechTranscriptionModel`. Making a model, or asking its `availability()`, never downloads anything: an on-device model is a `PreparableSpeechModel`, and downloads only in its `prepare()`.
 
 ## Transcribing
 

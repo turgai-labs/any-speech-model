@@ -4,9 +4,9 @@
 
   /// NVIDIA's Parakeet on the device, with AnySpeechRecognizer: recorded and live.
   ///
-  /// Its model is installed with ``installAssets()``: nothing else downloads it. It tells the
+  /// Its model is installed with ``prepare()``: nothing else downloads it. It tells the
   /// language itself, so a transcription's language option doesn't change it.
-  public struct ParakeetSpeechTranscriptionModel: SpeechTranscriptionModel, LiveSpeechTranscriptionModel {
+  public struct ParakeetSpeechTranscriptionModel: SpeechTranscriptionModel, LiveSpeechTranscriptionModel, PreparableSpeechModel {
     public enum Variant: Sendable {
       /// 25 European languages, English, German and Russian among them.
       case v3
@@ -32,7 +32,7 @@
     public func languages() async -> LanguageSupport { .unlisted }
 
     /// Downloads and installs its model, if it isn't already.
-    public func installAssets() async throws {
+    public func prepare() async throws {
       try await recognizing { try await OnDeviceRecognition.install(recognizer) }
     }
 
@@ -58,8 +58,8 @@
   /// Alibaba's Qwen3-ASR on the device, with AnySpeechRecognizer: recorded audio, 30 languages,
   /// Russian and German among them.
   ///
-  /// Its model is installed with ``installAssets()``: nothing else downloads it.
-  public struct QwenSpeechTranscriptionModel: SpeechTranscriptionModel {
+  /// Its model is installed with ``prepare()``: nothing else downloads it.
+  public struct QwenSpeechTranscriptionModel: SpeechTranscriptionModel, PreparableSpeechModel {
     public enum Variant: Sendable {
       /// 0.6 billion parameters.
       case small
@@ -89,7 +89,7 @@
     }
 
     /// Downloads and installs its model, if it isn't already.
-    public func installAssets() async throws {
+    public func prepare() async throws {
       try await recognizing { try await OnDeviceRecognition.install(recognizer(language: language)) }
     }
 

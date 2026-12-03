@@ -17,7 +17,7 @@
 
     @Test func parakeetHearsEnglish() async throws {
       let model = ParakeetSpeechTranscriptionModel()
-      if await model.availability() != .ready { try await model.installAssets() }
+      if await model.availability() != .ready { try await model.prepare() }
       #expect(await model.availability() == .ready)
       let heard = try await heard("The quick brown fox jumps over the lazy dog.", language: "en-US", by: model)
       #expect(heard.contains("fox"))
@@ -26,7 +26,7 @@
 
     @Test func parakeetHearsLiveAudio() async throws {
       let model = ParakeetSpeechTranscriptionModel()
-      if await model.availability() != .ready { try await model.installAssets() }
+      if await model.availability() != .ready { try await model.prepare() }
       let audio = try await SpeechSynthesisSession(model: SystemSpeechSynthesisModel(), language: try Language(tag: "en-US"))
         .synthesize("Testing live speech recognition today.")
       let chunks = AsyncStream<AudioChunk> { continuation in
@@ -44,7 +44,7 @@
 
     @Test func qwenHearsRussianNumbers() async throws {
       let model = try QwenSpeechTranscriptionModel(variant: .small, language: Language(tag: "ru"))
-      if await model.availability() != .ready { try await model.installAssets() }
+      if await model.availability() != .ready { try await model.prepare() }
       let heard = try await heard("У меня есть 25 яблок и 3 банана.", language: "ru-RU", by: model)
       #expect(heard.contains("яблок"))
       #expect(heard.contains("25") || heard.contains("двадцать пять"))

@@ -14,7 +14,7 @@
       let recognizer = SystemSpeechTranscriptionModel(locale: Locale(identifier: language))
       switch await recognizer.availability() {
       case .ready: break
-      default: try await recognizer.installAssets()
+      default: try await recognizer.prepare()
       }
       let heard = try await recognizer.transcribe(.audio(audio), options: TranscriptionOptions()).text
       print("[\(model.modelID) \(language)] said: \(text)\n  heard: \(heard)")

@@ -23,6 +23,13 @@ public enum LanguageSupport: Equatable, Sendable {
   case unlisted
 }
 
+/// A model whose model files have to be on the device and loaded before it's used: getting them
+/// there is ``prepare()``, and nothing else downloads them.
+public protocol PreparableSpeechModel: SpeechModel {
+  /// Downloads what isn't on the device yet, and loads it.
+  func prepare() async throws
+}
+
 /// Whether a model can be used now, and if not, why.
 public enum SpeechModelAvailability: Equatable, Sendable {
   case ready

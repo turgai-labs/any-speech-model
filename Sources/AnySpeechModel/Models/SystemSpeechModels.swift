@@ -130,9 +130,9 @@
 
   /// Apple's on-device speech recognition, with SpeechAnalyzer: recorded and live.
   ///
-  /// Its language's model must be installed first, with ``installAssets()``: nothing else
+  /// Its language's model must be installed first, with ``prepare()``: nothing else
   /// downloads it.
-  public struct SystemSpeechTranscriptionModel: SpeechTranscriptionModel, LiveSpeechTranscriptionModel {
+  public struct SystemSpeechTranscriptionModel: SpeechTranscriptionModel, LiveSpeechTranscriptionModel, PreparableSpeechModel {
     public let locale: Locale
 
     public init(locale: Locale = .current) {
@@ -152,7 +152,7 @@
     }
 
     /// Downloads and installs the model for its language, if it isn't already.
-    public func installAssets() async throws {
+    public func prepare() async throws {
       do {
         try await AppleTranscription.install(locale)
       } catch {
