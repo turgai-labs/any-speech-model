@@ -103,6 +103,14 @@ import Testing
     #expect(model.spoken.all.allSatisfy { $0.voice == "marin" && $0.rate?.multiplier == 1.5 })
   }
 
+  @Test func eachSentenceComesWithItsAudio() async throws {
+    var spoken: [String] = []
+    for try await piece in SpeechSynthesisSession(model: FakeSynthesisModel()).speakSentences("Slow first one. Then two.") {
+      spoken.append("\(piece.sentence)=\(Int(piece.audio.samples[0]))")
+    }
+    #expect(spoken == ["Slow first one.=15", "Then two.=9"])
+  }
+
   @Test func synthesizeJoinsTheChunks() async throws {
     let chunk = try await SpeechSynthesisSession(model: FakeSynthesisModel()).synthesize("One. Two.")
     #expect(chunk.samples == [4, 4])

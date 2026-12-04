@@ -1,3 +1,9 @@
+/// A piece of speech, with the sentence it speaks.
+public struct SpokenSentence: Equatable, Sendable {
+  public let sentence: String
+  public let audio: AudioChunk
+}
+
 /// Speaks text with a model, as `LanguageModelSession` responds with one.
 ///
 /// Its settings apply to everything it says. Text is spoken sentence by sentence: the first
@@ -34,6 +40,31 @@ public struct SpeechSynthesisSession: Sendable {
 
   /// Text spoken as it arrives, each sentence once it ends.
   public func speak<Text: AsyncSequence & Sendable>(_ text: Text) -> AsyncThrowingStream<AudioChunk, any Error> where Text.Element == String {
+    let sentences = speakSentences(text)
+    return AsyncThrowingStream { continuation in
+      let work = Task {
+        do {
+          for try await spoken in sentences { continuation.yield(spoken.audio) }
+          continuation.finish()
+        } catch {
+          continuation.finish(throwing: error)
+        }
+      }
+      continuation.onTermination = { _ in work.cancel() }
+    }
+  }
+
+  /// `text` spoken, each piece of audio with the sentence it speaks: for showing what's being said
+  /// while it's heard.
+  public func speakSentences(_ text: String) -> AsyncThrowingStream<SpokenSentence, any Error> {
+    speakSentences(AsyncThrowingStream { continuation in
+      continuation.yield(text)
+      continuation.finish()
+    })
+  }
+
+  /// Text spoken as it arrives, each piece of audio with the sentence it speaks.
+  public func speakSentences<Text: AsyncSequence & Sendable>(_ text: Text) -> AsyncThrowingStream<SpokenSentence, any Error> where Text.Element == String {
     let model = model
     let (voice, language, rate, instructions) = (voice, language, rate, instructions)
     let utterance: @Sendable (String) throws(ValidationError) -> Utterance = { sentence throws(ValidationError) in
@@ -75,9 +106,9 @@ public struct SpeechSynthesisSession: Sendable {
     _ text: Text,
     model: any SpeechSynthesisModel,
     utterance: @escaping @Sendable (String) throws(ValidationError) -> Utterance,
-    yield: @escaping @Sendable (AudioChunk) -> Void
+    yield: @escaping @Sendable (SpokenSentence) -> Void
   ) async throws where Text.Element == String {
-    let (started, startedFeed) = AsyncThrowingStream<AsyncThrowingStream<AudioChunk, any Error>, any Error>.makeStream()
+    let (started, startedFeed) = AsyncThrowingStream<(sentence: String, audio: AsyncThrowingStream<AudioChunk, any Error>), any Error>.makeStream()
     // One slot for the sentence playing and one for the sentence after it.
     let (slots, slotFeed) = AsyncStream<Void>.makeStream()
     slotFeed.yield()
@@ -98,7 +129,7 @@ public struct SpeechSynthesisSession: Sendable {
             for sentence in sentences {
               _ = await free.next()
               try Task.checkCancellation()
-              startedFeed.yield(model.synthesize(try utterance(sentence)))
+              startedFeed.yield((sentence, model.synthesize(try utterance(sentence))))
             }
             switch step {
             case .piece: continue reading
@@ -112,8 +143,8 @@ public struct SpeechSynthesisSession: Sendable {
           startedFeed.finish(throwing: error)
         }
       }
-      for try await sentence in started {
-        for try await chunk in sentence { yield(chunk) }
+      for try await started in started {
+        for try await chunk in started.audio { yield(SpokenSentence(sentence: started.sentence, audio: chunk)) }
         slotFeed.yield()
       }
       try await group.waitForAll()
