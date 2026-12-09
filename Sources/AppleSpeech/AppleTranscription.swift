@@ -107,7 +107,7 @@
 
     /// How long a turn's text stays as it is before a recognizer that doesn't end turns itself is
     /// taken to have heard a pause.
-    static let pause: Duration = .milliseconds(1500)
+    static let pause: Duration = .seconds(2)
 
     /// The text of audio as it's heard: volatile results as words come, each replaced until a
     /// final one. It ends once the audio does and the last of it is final.
