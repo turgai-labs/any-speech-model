@@ -5,7 +5,7 @@
   ///
   /// The voices that sound natural are the enhanced and premium ones, which a person downloads in
   /// Settings › Accessibility › Spoken Content; without them it's the small robotic ones.
-  public struct SystemSpeechSynthesisModel: SpeechSynthesisModel {
+  public struct SystemSpeechSynthesisModel: SpeechSynthesisModel, LocalSpeechModel {
     public init() {}
 
     public var modelID: String { "apple/speech-synthesis" }
@@ -132,7 +132,7 @@
   ///
   /// Its language's model must be installed first, with ``prepare()``: nothing else
   /// downloads it.
-  public struct SystemSpeechTranscriptionModel: SpeechTranscriptionModel, LiveSpeechTranscriptionModel, PreparableSpeechModel {
+  public struct SystemSpeechTranscriptionModel: SpeechTranscriptionModel, LiveSpeechTranscriptionModel, PreparableSpeechModel, LocalSpeechModel {
     public let locale: Locale
 
     public init(locale: Locale = .current) {

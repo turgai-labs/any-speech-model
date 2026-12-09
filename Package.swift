@@ -18,12 +18,14 @@ let package = Package(
     .iOS(.v26),
   ],
   products: [
-    .library(name: "AnySpeechModel", targets: ["AnySpeechModel"])
+    .library(name: "AnySpeechModel", targets: ["AnySpeechModel"]),
+    .library(name: "LocalSpeech", targets: ["LocalSpeech"]),
   ],
   traits: [
     .trait(name: "AsyncHTTPClient", description: "Sends HTTP requests with AsyncHTTPClient's shared client by default, instead of URLSession."),
     .trait(name: "FluidAudio", description: "On-device neural voices with FluidAudio: Kokoro and Supertonic, on Apple platforms."),
     .trait(name: "AnySpeechRecognizer", description: "On-device neural recognizers with AnySpeechRecognizer: Parakeet and Qwen3-ASR, on Apple platforms."),
+    .trait(name: "LocalSpeech", description: "Speech run on the device it's used on, as an app does: actors that listen on its microphone with a model and say what they hear."),
     .default(enabledTraits: []),
   ],
   dependencies: [
@@ -95,6 +97,18 @@ let package = Package(
         .product(name: "HTTPTypes", package: "swift-http-types"),
         .product(name: "HTTPTypesFoundation", package: "swift-http-types"),
       ],
+      swiftSettings: swiftSettings
+    ),
+    // Speech run where it's used, as an app runs it: local actors that hold the microphone for as
+    // long as they listen. Empty without the LocalSpeech trait.
+    .target(
+      name: "LocalSpeech",
+      dependencies: ["AnySpeechModel"],
+      swiftSettings: swiftSettings
+    ),
+    .testTarget(
+      name: "LocalSpeechTests",
+      dependencies: ["LocalSpeech", "AnySpeechModel"],
       swiftSettings: swiftSettings
     ),
     .testTarget(

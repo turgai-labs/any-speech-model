@@ -30,6 +30,10 @@ public protocol PreparableSpeechModel: SpeechModel {
   func prepare() async throws
 }
 
+/// A model that runs on the device it's used on: the audio it hears and the text it speaks never
+/// leave it. What keeps speech local takes only these.
+public protocol LocalSpeechModel: SpeechModel {}
+
 /// Whether a model can be used now, and if not, why.
 public enum SpeechModelAvailability: Equatable, Sendable {
   case ready

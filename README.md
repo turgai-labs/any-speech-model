@@ -50,8 +50,25 @@ for try await event in live.transcribe(try Microphone.capture()) {
 | `AsyncHTTPClient` | Sends requests with AsyncHTTPClient instead of URLSession by default |
 | `FluidAudio` | Kokoro and Supertonic on device, with [FluidAudio](https://github.com/FluidInference/FluidAudio). Apple platforms only. |
 | `AnySpeechRecognizer` | Parakeet and Qwen3-ASR on device, with [AnySpeechRecognizer](https://github.com/mattt/AnySpeechRecognizer). Apple platforms only. |
+| `LocalSpeech` | The `LocalSpeech` module: speech run on the device it's used on, as an app does. `SpeechListener` listens on the microphone with a model that runs on the device and says what it hears. |
 
 Without traits the package needs nothing but `swift-http-types`, and builds on Linux, where the Apple, FluidAudio and AnySpeechRecognizer models are left out.
+
+## Speech on the device
+
+With the `LocalSpeech` trait, the `LocalSpeech` module runs speech where it's used. A `SpeechListener` holds the microphone for as long as it listens, asks whether it may, gets its model ready, and gives what's said turn by turn:
+
+```swift
+import AnySpeechModel
+import LocalSpeech
+
+let listener = SpeechListener(model: SystemSpeechTranscriptionModel())
+for try await event in try await listener.listen() {
+  if case .final(_, let text) = event { print(text) }
+}
+```
+
+It takes only a `LocalSpeechModel`, one that runs on the device, so what's heard never leaves it. Letting go of the stream, or `stop()`, stops listening.
 
 ## Transports
 

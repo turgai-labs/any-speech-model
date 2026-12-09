@@ -6,7 +6,7 @@
   ///
   /// Its model is installed with ``prepare()``: nothing else downloads it. It tells the
   /// language itself, so a transcription's language option doesn't change it.
-  public struct ParakeetSpeechTranscriptionModel: SpeechTranscriptionModel, LiveSpeechTranscriptionModel, PreparableSpeechModel {
+  public struct ParakeetSpeechTranscriptionModel: SpeechTranscriptionModel, LiveSpeechTranscriptionModel, PreparableSpeechModel, LocalSpeechModel {
     public enum Variant: Sendable {
       /// 25 European languages, English, German and Russian among them.
       case v3
@@ -59,7 +59,7 @@
   /// Russian and German among them.
   ///
   /// Its model is installed with ``prepare()``: nothing else downloads it.
-  public struct QwenSpeechTranscriptionModel: SpeechTranscriptionModel, PreparableSpeechModel {
+  public struct QwenSpeechTranscriptionModel: SpeechTranscriptionModel, PreparableSpeechModel, LocalSpeechModel {
     public enum Variant: Sendable {
       /// 0.6 billion parameters.
       case small
