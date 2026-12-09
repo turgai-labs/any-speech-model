@@ -77,7 +77,7 @@ let speaker = SpeechSpeaker(model: SystemSpeechSynthesisModel())
 try await speaker.speak(replyAsItIsWritten)   // any AsyncSequence of String
 ```
 
-A `VoiceCall` runs both for a spoken conversation. Its audio is one engine for the microphone and the speaker, with the system's voice processing on, so it doesn't hear what it says; and when the person starts speaking, whatever it's saying stops:
+A `VoiceCall` runs both for a spoken conversation. Its audio is one engine for the microphone and the speaker, with the system's voice processing on, so it doesn't hear what it says. When the person starts speaking, whatever it's saying stops (`whenHeard: .stopsSpeaking`, the default); or it goes on (`.keepsSpeaking`), for whoever hears the person too and decides for itself, with `hush()` to stop it:
 
 ```swift
 let call = VoiceCall(hearing: SystemSpeechTranscriptionModel(), voice: SystemSpeechSynthesisModel())
