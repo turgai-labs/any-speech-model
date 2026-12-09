@@ -62,7 +62,9 @@
         guard await source.requestAccess() else { throw Failure.accessDenied }
         try await ready(model)
         guard self.run == run else { return AsyncThrowingStream { $0.finish() } }
-        events = model.transcribe(live: try source.capture(), options: options)
+        let audio = try await source.capture()
+        guard self.run == run else { return AsyncThrowingStream { $0.finish() } }
+        events = model.transcribe(live: audio, options: options)
       } catch {
         let failure = Failure(error)
         if self.run == run { state = .failed(failure) }

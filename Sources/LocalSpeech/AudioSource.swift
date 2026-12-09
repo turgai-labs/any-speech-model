@@ -6,11 +6,11 @@
     /// Asks whether the audio may be heard: once, for a microphone, and afterwards what was chosen.
     public var requestAccess: @Sendable () async -> Bool
     /// The audio from now until the stream is dropped.
-    public var capture: @Sendable () throws -> AsyncStream<AudioChunk>
+    public var capture: @Sendable () async throws -> AsyncStream<AudioChunk>
 
     public init(
       requestAccess: @escaping @Sendable () async -> Bool,
-      capture: @escaping @Sendable () throws -> AsyncStream<AudioChunk>
+      capture: @escaping @Sendable () async throws -> AsyncStream<AudioChunk>
     ) {
       self.requestAccess = requestAccess
       self.capture = capture

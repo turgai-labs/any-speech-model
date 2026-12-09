@@ -53,13 +53,13 @@
       }
     }
 
-    /// An output that remembers what it played, and can hold on to it as a speaker does while a
-    /// sentence is heard.
+    /// An output that remembers what it played, and can go on playing it, as a speaker does while a
+    /// sentence is heard, until whoever plays it stops. Stopped with nothing playing, nothing
+    /// happens, as with a real one.
     final class Played: Sendable {
       let chunks = Mutex<[Int]>([])
       let stops = Mutex(0)
       private let holding: Bool
-      private let (held, release) = AsyncStream.makeStream(of: Void.self)
 
       init(holding: Bool = false) {
         self.holding = holding
@@ -69,13 +69,10 @@
         AudioOutput(
           play: { audio in
             for try await chunk in audio { self.chunks.withLock { $0.append(chunk.samples.count) } }
-            if self.holding { for await _ in self.held { break } }
-            try Task.checkCancellation()
+            // Still being heard, until its playing is cancelled.
+            if self.holding { try await Task.sleep(for: .seconds(30)) }
           },
-          stop: {
-            self.stops.withLock { $0 += 1 }
-            self.release.yield()
-          })
+          stop: { self.stops.withLock { $0 += 1 } })
       }
     }
 

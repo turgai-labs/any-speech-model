@@ -50,7 +50,7 @@ for try await event in live.transcribe(try Microphone.capture()) {
 | `AsyncHTTPClient` | Sends requests with AsyncHTTPClient instead of URLSession by default |
 | `FluidAudio` | Kokoro and Supertonic on device, with [FluidAudio](https://github.com/FluidInference/FluidAudio). Apple platforms only. |
 | `AnySpeechRecognizer` | Parakeet and Qwen3-ASR on device, with [AnySpeechRecognizer](https://github.com/mattt/AnySpeechRecognizer). Apple platforms only. |
-| `LocalSpeech` | The `LocalSpeech` module: speech run on the device it's used on, as an app does. `SpeechListener` listens on the microphone with a model that runs on the device and says what it hears; `SpeechSpeaker` speaks text aloud with one. |
+| `LocalSpeech` | The `LocalSpeech` module: speech run on the device it's used on, as an app does. `SpeechListener` listens on the microphone with a model that runs on the device and says what it hears; `SpeechSpeaker` speaks text aloud with one; `VoiceCall` runs both for a spoken conversation that doesn't hear itself. |
 
 Without traits the package needs nothing but `swift-http-types`, and builds on Linux, where the Apple, FluidAudio and AnySpeechRecognizer models are left out.
 
@@ -75,6 +75,17 @@ A `SpeechSpeaker` speaks text aloud the same way: with a model that runs on the 
 ```swift
 let speaker = SpeechSpeaker(model: SystemSpeechSynthesisModel())
 try await speaker.speak(replyAsItIsWritten)   // any AsyncSequence of String
+```
+
+A `VoiceCall` runs both for a spoken conversation. Its audio is one engine for the microphone and the speaker, with the system's voice processing on, so it doesn't hear what it says; and when the person starts speaking, whatever it's saying stops:
+
+```swift
+let call = VoiceCall(hearing: SystemSpeechTranscriptionModel(), voice: SystemSpeechSynthesisModel())
+for try await event in try await call.start() {
+  if case .final(_, let said) = event {
+    Task { try await call.say(answer(to: said)) }   // cut off if they speak again
+  }
+}
 ```
 
 ## Transports
