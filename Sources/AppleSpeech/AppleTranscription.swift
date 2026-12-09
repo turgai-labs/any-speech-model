@@ -3,6 +3,7 @@
   import CoreMedia
   public import Foundation
   import Speech
+  import Synchronization
 
   /// A stretch of recognized text, with where it is in the audio.
   public struct AppleSegment: Equatable, Sendable {
@@ -104,25 +105,55 @@
       return try await segments
     }
 
+    /// How long a turn's text stays as it is before a recognizer that doesn't end turns itself is
+    /// taken to have heard a pause.
+    static let pause: Duration = .milliseconds(900)
+
     /// The text of audio as it's heard: volatile results as words come, each replaced until a
     /// final one. It ends once the audio does and the last of it is final.
+    ///
+    /// SpeechTranscriber ends a turn itself, at a pause. DictationTranscriber doesn't: it goes on
+    /// with one turn until the audio ends. So for it a turn is ended here, once its text hasn't
+    /// changed for ``pause``: what's been heard is made final, and what's said next is another.
     public static func transcribe(live audio: AsyncStream<AppleAudio>, locale: Locale) -> AsyncThrowingStream<AppleLiveResult, any Error> {
       AsyncThrowingStream { continuation in
         let work = Task {
           do {
-            let (module, results) = try await ready(locale).module(.live)
+            let recognizer = try await ready(locale)
+            let (module, results) = recognizer.module(.live)
             guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module]) else {
               throw AppleSpeechError.audioConversionFailed
             }
             let analyzer = SpeechAnalyzer(modules: [module])
             let (inputs, feed) = AsyncStream<AnalyzerInput>.makeStream()
             try await analyzer.start(inputSequence: inputs)
+            // When the turn being heard last changed: none while none is.
+            let changed = Mutex<ContinuousClock.Instant?>(nil)
             try await withThrowingTaskGroup { group in
               group.addTask {
                 for try await result in results {
                   switch result.finality {
-                  case .volatile: continuation.yield(.volatile(result.text))
-                  case .final: continuation.yield(.final(result.text))
+                  case .volatile:
+                    changed.withLock { $0 = .now }
+                    continuation.yield(.volatile(result.text))
+                  case .final:
+                    changed.withLock { $0 = nil }
+                    continuation.yield(.final(result.text))
+                  }
+                }
+              }
+              if case .dictation = recognizer {
+                group.addTask {
+                  // A turn that's stayed as it is for a pause is ended: what's heard so far is
+                  // made final, and the audio goes on.
+                  while !Task.isCancelled {
+                    try await Task.sleep(for: .milliseconds(100))
+                    let paused = changed.withLock { last -> Bool in
+                      guard let heard = last, heard.duration(to: .now) >= pause else { return false }
+                      last = nil
+                      return true
+                    }
+                    if paused { try await analyzer.finalize(through: nil) }
                   }
                 }
               }
@@ -139,7 +170,9 @@
                 await analyzer.cancelAndFinishNow()
                 throw error
               }
-              try await group.waitForAll()
+              // The results end as the analysis does: what watched for pauses is done.
+              try await group.next()
+              group.cancelAll()
             }
             continuation.finish()
           } catch {
