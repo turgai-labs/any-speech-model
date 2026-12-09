@@ -60,7 +60,7 @@
       let events: AsyncThrowingStream<TranscriptionEvent, any Error>
       do {
         guard await source.requestAccess() else { throw Failure.accessDenied }
-        try await ready()
+        try await ready(model)
         guard self.run == run else { return AsyncThrowingStream { $0.finish() } }
         events = model.transcribe(live: try source.capture(), options: options)
       } catch {
@@ -92,22 +92,6 @@
       hearing?.cancel()
       hearing = nil
       state = .idle
-    }
-
-    /// Its model on the device and loaded, got there when it can be and isn't.
-    private func ready() async throws {
-      let availability = await model.availability()
-      switch availability {
-      case .ready:
-        return
-      case .preparing, .missingAssets, .notPrepared:
-        guard let preparable = model as? any PreparableSpeechModel else {
-          throw Failure.model(.unavailable(availability))
-        }
-        try await preparable.prepare()
-      case .unsupportedLanguage, .unsupportedDevice:
-        throw Failure.model(.unavailable(availability))
-      }
     }
 
     /// The listening `run` is over: unless it was stopped, or another started since.

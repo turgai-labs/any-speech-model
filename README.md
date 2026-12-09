@@ -50,7 +50,7 @@ for try await event in live.transcribe(try Microphone.capture()) {
 | `AsyncHTTPClient` | Sends requests with AsyncHTTPClient instead of URLSession by default |
 | `FluidAudio` | Kokoro and Supertonic on device, with [FluidAudio](https://github.com/FluidInference/FluidAudio). Apple platforms only. |
 | `AnySpeechRecognizer` | Parakeet and Qwen3-ASR on device, with [AnySpeechRecognizer](https://github.com/mattt/AnySpeechRecognizer). Apple platforms only. |
-| `LocalSpeech` | The `LocalSpeech` module: speech run on the device it's used on, as an app does. `SpeechListener` listens on the microphone with a model that runs on the device and says what it hears. |
+| `LocalSpeech` | The `LocalSpeech` module: speech run on the device it's used on, as an app does. `SpeechListener` listens on the microphone with a model that runs on the device and says what it hears; `SpeechSpeaker` speaks text aloud with one. |
 
 Without traits the package needs nothing but `swift-http-types`, and builds on Linux, where the Apple, FluidAudio and AnySpeechRecognizer models are left out.
 
@@ -69,6 +69,13 @@ for try await event in try await listener.listen() {
 ```
 
 It takes only a `LocalSpeechModel`, one that runs on the device, so what's heard never leaves it. Letting go of the stream, or `stop()`, stops listening.
+
+A `SpeechSpeaker` speaks text aloud the same way: with a model that runs on the device, sentence by sentence as the text arrives, one thing at a time, and `stop()` cuts it off mid-sentence:
+
+```swift
+let speaker = SpeechSpeaker(model: SystemSpeechSynthesisModel())
+try await speaker.speak(replyAsItIsWritten)   // any AsyncSequence of String
+```
 
 ## Transports
 
