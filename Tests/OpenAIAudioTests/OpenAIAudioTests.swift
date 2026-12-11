@@ -75,7 +75,7 @@ let server = Server.compatible(baseURL: URL(string: "https://api.example.com/v1"
 }
 
 @Suite struct RealtimeEventTests {
-  let settings = RealtimeTranscriptionSettings(model: "gpt-live-transcribe", languages: ["en"], prompt: nil, turnDetection: .serverVAD(silence: .milliseconds(500)))
+  let settings = RealtimeTranscriptionSettings(model: "gpt-4o-transcribe", language: "en", prompt: nil, turnDetection: .serverVAD(silence: .milliseconds(500)))
 
   @Test func theSessionOpensOnAWebSocketURL() throws {
     let request = try settings.request(to: server)
@@ -89,10 +89,12 @@ let server = Server.compatible(baseURL: URL(string: "https://api.example.com/v1"
   @Test func theUpdateConfiguresTranscription() throws {
     #expect(
       try settings.update.json()
-        == #"{"session":{"audio":{"input":{"format":{"rate":24000,"type":"audio/pcm"},"transcription":{"languages":["en"],"model":"gpt-live-transcribe"},"turn_detection":{"silence_duration_ms":500,"type":"server_vad"}}},"type":"transcription"},"type":"session.update"}"#
+        == #"{"session":{"audio":{"input":{"format":{"rate":24000,"type":"audio/pcm"},"transcription":{"language":"en","model":"gpt-4o-transcribe"},"turn_detection":{"silence_duration_ms":500,"type":"server_vad"}}},"type":"transcription"},"type":"session.update"}"#
     )
-    let manual = RealtimeTranscriptionSettings(model: "m", languages: [], prompt: "Names: Turgai.", turnDetection: .none)
+    let manual = RealtimeTranscriptionSettings(model: "m", language: nil, prompt: "Names: Turgai.", turnDetection: .none)
     #expect(try manual.update.json().contains(#""turn_detection":null"#))
+    // With no language, the model tells it turn by turn.
+    #expect(try !manual.update.json().contains(#""language""#))
     #expect(try manual.update.json().contains(#""prompt":"Names: Turgai.""#))
   }
 
@@ -127,6 +129,18 @@ let server = Server.compatible(baseURL: URL(string: "https://api.example.com/v1"
     #expect(state.handle(.server(.delta(itemID: "a", text: "lo"))) == [.partial(itemID: "a", text: "Hello")])
     #expect(state.handle(.server(.completed(itemID: "a", transcript: "Hello."))) == [.final(itemID: "a", text: "Hello.")])
     #expect(state.handle(.server(.delta(itemID: "a", text: "late"))) == [])
+  }
+
+  @Test func aTurnOpensAsSpeechStarts() {
+    var state = RealtimeTranscription()
+    #expect(state.handle(.server(.speechStarted(itemID: "a"))) == [.partial(itemID: "a", text: "")])
+    #expect(state.handle(.server(.speechStarted(itemID: "a"))) == [])
+    #expect(state.handle(.server(.delta(itemID: "a", text: "Hi"))) == [.partial(itemID: "a", text: "Hi")])
+    _ = state.handle(.server(.completed(itemID: "a", transcript: "Hi.")))
+    #expect(state.handle(.server(.speechStarted(itemID: "a"))) == [])
+    #expect(
+      try RealtimeServerEvent.decode(#"{"type":"input_audio_buffer.speech_started","item_id":"b","audio_start_ms":10}"#)
+        == .speechStarted(itemID: "b"))
   }
 
   @Test func theEndOfAudioCommitsAndFinishesOnceEveryTurnIsIn() {

@@ -15,14 +15,15 @@ public struct RealtimeTranscriptionSettings: Equatable, Sendable {
   }
 
   public let model: String
-  /// ISO-639-1 codes, such as `en`; empty to let the model tell.
-  public let languages: [String]
+  /// What's spoken, as an ISO-639-1 code such as `en`: none to let the model tell, as it does turn
+  /// by turn, so whoever speaks can change language.
+  public let language: String?
   public let prompt: String?
   public let turnDetection: TurnDetection
 
-  public init(model: String, languages: [String], prompt: String?, turnDetection: TurnDetection) {
+  public init(model: String, language: String?, prompt: String?, turnDetection: TurnDetection) {
     self.model = model
-    self.languages = languages
+    self.language = language
     self.prompt = prompt
     self.turnDetection = turnDetection
   }
@@ -58,7 +59,7 @@ public enum RealtimeClientEvent: Equatable, Sendable {
     switch self {
     case .update(let settings):
       var transcription: [String: JSONValue] = ["model": .string(settings.model)]
-      if !settings.languages.isEmpty { transcription["languages"] = .array(settings.languages.map(JSONValue.string)) }
+      if let language = settings.language { transcription["language"] = .string(language) }
       if let prompt = settings.prompt { transcription["prompt"] = .string(prompt) }
       let turnDetection: JSONValue =
         switch settings.turnDetection {
@@ -93,6 +94,9 @@ public enum RealtimeClientEvent: Equatable, Sendable {
 
 /// What the server sends on a realtime transcription session, as far as transcribing goes.
 public enum RealtimeServerEvent: Equatable, Sendable {
+  /// Someone started speaking, in what will be the item `itemID`: the turn opens before any of its
+  /// words are transcribed.
+  case speechStarted(itemID: String)
   /// A turn's audio is in, as the item `itemID`.
   case committed(itemID: String)
   /// More of a turn's text.
@@ -119,6 +123,8 @@ public enum RealtimeServerEvent: Equatable, Sendable {
       return value
     }
     switch wire.type {
+    case "input_audio_buffer.speech_started":
+      return .speechStarted(itemID: try required(wire.item_id, "item_id"))
     case "input_audio_buffer.committed":
       return .committed(itemID: try required(wire.item_id, "item_id"))
     case "conversation.item.input_audio_transcription.delta":

@@ -61,6 +61,12 @@ public struct RealtimeTranscription: Sendable {
       phase = .finished
       return [.finish]
 
+    case .server(.speechStarted(let item)):
+      // Someone's speaking: the turn is heard from now, its text empty until words come.
+      guard turns[item] == nil else { return [] }
+      turns[item] = .open(text: "")
+      return [.partial(itemID: item, text: "")]
+
     case .server(.committed(let item)):
       if turns[item] == nil { turns[item] = .open(text: "") }
       if phase == .committing { phase = .draining }

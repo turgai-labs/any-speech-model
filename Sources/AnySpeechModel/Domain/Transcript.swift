@@ -48,7 +48,9 @@ public struct TurnID: Hashable, Sendable, CustomStringConvertible {
 
 /// What a live transcription says as it hears.
 public enum TranscriptionEvent: Equatable, Sendable {
-  /// A turn's text so far. It replaces the turn's text before, and may change.
+  /// A turn's text so far. It replaces the turn's text before, and may change. Empty while someone
+  /// is heard speaking and none of their words are transcribed yet, as from a model that says when
+  /// speech starts: whoever's speaking can be stopped for at once.
   case partial(TurnID, String)
   /// A turn's text, which won't change.
   case final(TurnID, String)

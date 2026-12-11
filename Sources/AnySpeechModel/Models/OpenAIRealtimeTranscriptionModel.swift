@@ -22,7 +22,7 @@ public struct OpenAIRealtimeTranscriptionModel: LiveSpeechTranscriptionModel {
 
   public init(
     endpoint: OpenAIEndpoint,
-    model: String = "gpt-live-transcribe",
+    model: String = "gpt-4o-transcribe",
     turnDetection: TurnDetection = .serverVAD(silence: .milliseconds(500)),
     drainTimeout: Duration = .seconds(10),
     webSocket: WebSocketTransport = .default
@@ -44,7 +44,7 @@ public struct OpenAIRealtimeTranscriptionModel: LiveSpeechTranscriptionModel {
   public func transcribe(live audio: AsyncStream<AudioChunk>, options: TranscriptionOptions) -> AsyncThrowingStream<TranscriptionEvent, any Error> {
     let settings = RealtimeTranscriptionSettings(
       model: model,
-      languages: options.language.map { [$0.code] } ?? [],
+      language: options.language?.code,
       prompt: options.prompt,
       turnDetection: {
         switch turnDetection {
