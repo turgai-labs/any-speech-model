@@ -131,7 +131,7 @@ let server = Server.compatible(baseURL: URL(string: "https://api.example.com/v1"
     #expect(state.handle(.server(.delta(itemID: "a", text: "late"))) == [])
   }
 
-  @Test func aTurnOpensAsSpeechStarts() {
+  @Test func aTurnOpensAsSpeechStarts() throws {
     var state = RealtimeTranscription()
     #expect(state.handle(.server(.speechStarted(itemID: "a"))) == [.partial(itemID: "a", text: "")])
     #expect(state.handle(.server(.speechStarted(itemID: "a"))) == [])
