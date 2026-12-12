@@ -138,7 +138,7 @@ let example = OpenAIEndpoint.compatible(baseURL: URL(string: "https://api.exampl
     #expect(requests.all.first?.headerFields[.authorization] == "Bearer sk")
     let messages = sent.all
     #expect(messages.first?.contains(#""type":"session.update""#) == true)
-    #expect(messages.first?.contains(#""languages":["en"]"#) == true)
+    #expect(messages.first?.contains(#""language":"en""#) == true)
     // 4,800 samples at 48 kHz are 2,400 at 24 kHz: 4,800 bytes, 6,400 in base64.
     let append = try #require(messages.first { $0.contains("input_audio_buffer.append") })
     let json = try JSONSerialization.jsonObject(with: Data(append.utf8)) as? [String: String]
